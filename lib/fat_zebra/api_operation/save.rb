@@ -50,10 +50,11 @@ module FatZebra
         path   = singleton_methods.include?(:id) ? "#{resource_path}/#{id}" : resource_path
         method = singleton_methods.include?(:id) ? :put : :post
 
-        params_for_save = to_hash.transform_keys(&:to_s).merge(params.transform_keys(&:to_s))
-
-        # Remove the id from the params to save, it should not be updated.
-        params_for_save.delete('id')
+        # Drop the old value of anything the caller sets, whatever the key's type, so each
+        # attribute is sent once. The id is never sent: it can't be updated.
+        replaced = params.keys.map(&:to_s) << 'id'
+        params_for_save = to_hash.reject { |key, _| replaced.include?(key.to_s) }
+                                 .merge(params.reject { |key, _| key.to_s == 'id' })
 
         response = request(method, path, params_for_save, options)
         update_from(response)

@@ -54,14 +54,28 @@ describe FatZebra::WebHook do
       { 'successful' => true, 'response' => { 'id' => '071-WH-1', 'name' => name, 'mode' => 'Test' } }
     end
 
-    before do
-      allow(FatZebra::WebHook).to receive(:request).and_return(api_response('New Test hook'))
-      web_hook.update(name: 'New Test hook', id: '071-WH-2')
+    context 'with a new value for an existing attribute and an id' do
+      before do
+        allow(FatZebra::WebHook).to receive(:request).and_return(api_response('New Test hook'))
+        web_hook.update(name: 'New Test hook', id: '071-WH-2')
+      end
+
+      it 'sends each attribute once, with the new value and no id' do
+        expect(FatZebra::WebHook).to have_received(:request)
+          .with(:put, anything, { name: 'New Test hook', 'mode' => 'Test' }, {})
+      end
     end
 
-    it 'sends each attribute once with string keys, the new value and no id' do
-      expect(FatZebra::WebHook).to have_received(:request)
-        .with(:put, anything, { 'name' => 'New Test hook', 'mode' => 'Test' }, {})
+    context 'with test passed in test mode' do
+      before do
+        allow(FatZebra::Request).to receive(:execute).and_return(double(body: api_response('New Test hook')))
+        web_hook.update(name: 'New Test hook', test: true)
+      end
+
+      it 'sends test once' do
+        expect(FatZebra::Request).to have_received(:execute)
+          .with(hash_including(payload: { name: 'New Test hook', 'mode' => 'Test', test: true }))
+      end
     end
   end
 

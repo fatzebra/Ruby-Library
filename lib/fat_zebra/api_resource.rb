@@ -26,7 +26,10 @@ module FatZebra
       # @raise [FatZebra::RequestError] if the request is invalid
       # rubocop:disable-next Metrics/AbcSize
       def request(method, path, payload = {}, options = {})
-        payload[:test] = true if configurations.test_mode
+        if configurations.test_mode
+          payload.delete('test')
+          payload[:test] = true
+        end
         payload        = Util.format_dates_in_hash(payload)
         url_params     = Util.encode_parameters(payload) if method == :get
         uri            = build_endpoint_url(configurations.gateway, path, url_params, http_secure: configurations.http_secure)

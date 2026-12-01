@@ -50,11 +50,12 @@ module FatZebra
         path   = singleton_methods.include?(:id) ? "#{resource_path}/#{id}" : resource_path
         method = singleton_methods.include?(:id) ? :put : :post
 
-        # Drop the old value of anything the caller sets, whatever the key's type, so each
-        # attribute is sent once. The id is never sent: it can't be updated.
-        replaced = params.keys.map(&:to_s) << 'id'
-        params_for_save = to_hash.reject { |key, _| replaced.include?(key.to_s) }
-                                 .merge(params.reject { |key, _| key.to_s == 'id' })
+        # Send each attribute once, whether it's keyed by a string or a symbol: the caller's
+        # value over the stored one, and the last of any the caller repeats, under that key.
+        # The id is never sent: it can't be updated.
+        params_for_save = [*to_hash, *params].reject { |key, _| key.to_s == 'id' }
+                                             .group_by { |key, _| key.to_s }
+                                             .to_h { |_, pairs| pairs.last }
 
         response = request(method, path, params_for_save, options)
         update_from(response)

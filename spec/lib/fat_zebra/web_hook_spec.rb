@@ -77,6 +77,30 @@ describe FatZebra::WebHook do
           .with(hash_including(payload: { name: 'New Test hook', 'mode' => 'Test', test: true }))
       end
     end
+
+    context 'with test passed as a string in test mode' do
+      before do
+        allow(FatZebra::Request).to receive(:execute).and_return(double(body: api_response('New Test hook')))
+        web_hook.update(name: 'New Test hook', 'test' => true)
+      end
+
+      it 'sends test once' do
+        expect(FatZebra::Request).to have_received(:execute)
+          .with(hash_including(payload: { name: 'New Test hook', 'mode' => 'Test', test: true }))
+      end
+    end
+
+    context 'with one attribute passed as both a symbol and a string' do
+      before do
+        allow(FatZebra::WebHook).to receive(:request).and_return(api_response('Second name'))
+        web_hook.update(:name => 'First name', 'name' => 'Second name')
+      end
+
+      it 'sends it once, with the last value' do
+        expect(FatZebra::WebHook).to have_received(:request)
+          .with(:put, anything, { 'name' => 'Second name', 'mode' => 'Test' }, {})
+      end
+    end
   end
 
 end

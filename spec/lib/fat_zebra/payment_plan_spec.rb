@@ -114,4 +114,20 @@ describe FatZebra::PaymentPlan do
     it { expect(payment_plan).to be_a(FatZebra::PaymentPlan) }
   end
 
+  describe '#suspend! payload' do
+    subject(:payment_plan) do
+      FatZebra::PaymentPlan.initialize_from('successful' => true, 'response' => { 'id' => '071-PP-1', 'status' => 'Active' })
+    end
+
+    before do
+      allow(FatZebra::PaymentPlan).to receive(:request).and_return('successful' => true, 'response' => {})
+      payment_plan.suspend!('new_status' => 'Cancelled')
+    end
+
+    it "sends the caller's new_status in place of the default" do
+      expect(FatZebra::PaymentPlan).to have_received(:request)
+        .with(:put, anything, { 'status' => 'Active', 'new_status' => 'Cancelled' }, {})
+    end
+  end
+
 end
